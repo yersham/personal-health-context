@@ -26,7 +26,12 @@ Current MVP scope implements:
 
 ```bash
 PYTHONPATH=src python -m health init ./health-vault
-PYTHONPATH=src python -m health add-source ./health-vault --id home-note-2026-01-10 --title "Home note" --kind home_note --date 2026-01-10 --evidence M4
+PYTHONPATH=src python -m health add-source ./health-vault --id clinic-note-2026-01-10 --title "Clinic note" --kind clinic_document --date 2026-01-10 --evidence M1
+PYTHONPATH=src python -m health add-source ./health-vault --id home-note-2026-01-11 --title "Home note" --kind home_note --date 2026-01-11 --evidence M5
+PYTHONPATH=src python -m health add-diagnosis ./health-vault --condition "Hypertension" --status active --date 2026-01-10 --evidence M1 --source clinic-note-2026-01-10
+PYTHONPATH=src python -m health add-diagnosis ./health-vault --condition "Migraine" --status uncertain --date 2026-01-11 --evidence M5 --source home-note-2026-01-11
+PYTHONPATH=src python -m health add-medication ./health-vault --name "Example med" --status active --start-date 2026-01-10 --evidence M1 --source clinic-note-2026-01-10
+PYTHONPATH=src python -m health add-event ./health-vault --title "Chest discomfort after exercise" --kind symptom --date 2026-01-11 --evidence M5 --source home-note-2026-01-11
 PYTHONPATH=src python -m health validate ./health-vault
 PYTHONPATH=src python -m health visit-prep ./health-vault
 PYTHONPATH=src python -m health report ./health-vault
