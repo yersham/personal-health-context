@@ -10,6 +10,7 @@ Current MVP scope implements:
 
 - `health init <vault_path>`
 - `health validate <vault_path>`
+- `health add-source <vault_path>`
 - `health add-diagnosis <vault_path>`
 - `health add-medication <vault_path>`
 - `health add-event <vault_path>`
@@ -23,6 +24,7 @@ Current MVP scope implements:
 
 ```bash
 PYTHONPATH=src python -m health init ./health-vault
+PYTHONPATH=src python -m health add-source ./health-vault --id home-note-2026-01-10 --title "Home note" --kind home_note --date 2026-01-10 --evidence M4
 PYTHONPATH=src python -m health validate ./health-vault
 ```
 

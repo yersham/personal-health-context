@@ -13,6 +13,75 @@ from health.vault import init_vault
 
 
 class RecordCommandTests(unittest.TestCase):
+    def test_add_source_creates_valid_source_record(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            completed = self._run_cli(
+                "add-source",
+                str(vault_path),
+                "--id",
+                "home-note-2026-01-10",
+                "--title",
+                "Home note",
+                "--kind",
+                "home_note",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M4",
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("Added source record", completed.stdout)
+            record_path = vault_path / "records" / "sources" / "home-note-2026-01-10.md"
+            self.assertTrue(record_path.is_file())
+            fields = parse_frontmatter(record_path)
+            self.assertEqual(fields["type"], "source")
+            self.assertEqual(fields["source_kind"], "home_note")
+            self.assertTrue(validate_vault(vault_path).is_valid)
+
+    def test_cli_flow_add_source_add_event_validate_succeeds(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            source_completed = self._run_cli(
+                "add-source",
+                str(vault_path),
+                "--id",
+                "home-note-2026-01-10",
+                "--title",
+                "Home note",
+                "--kind",
+                "home_note",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M4",
+            )
+            event_completed = self._run_cli(
+                "add-event",
+                str(vault_path),
+                "--title",
+                "Chest discomfort after exercise",
+                "--kind",
+                "symptom",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M4",
+                "--source",
+                "home-note-2026-01-10",
+            )
+            validate_completed = self._run_cli("validate", str(vault_path))
+
+            self.assertEqual(source_completed.returncode, 0, source_completed.stderr)
+            self.assertEqual(event_completed.returncode, 0, event_completed.stderr)
+            self.assertEqual(validate_completed.returncode, 0, validate_completed.stdout)
+            self.assertIn("Health vault valid", validate_completed.stdout)
+
     def test_add_diagnosis_creates_valid_record(self) -> None:
         with self._vault_with_source() as vault_path:
             completed = self._run_cli(

@@ -114,6 +114,10 @@ def create_source_record(
     source_kind: str,
     date: str,
     evidence_tier: str,
+    issuer: str | None = None,
+    location: str | None = None,
+    file_ref: str | None = None,
+    notes: str | None = None,
 ) -> RecordWriteResult:
     fields = {
         "id": source_id,
@@ -122,10 +126,13 @@ def create_source_record(
         "source_kind": source_kind,
         "date": date,
         "evidence_tier": evidence_tier,
+        "issuer": issuer,
+        "location": location,
+        "file_ref": file_ref,
         "created_at": _now(),
         "updated_at": _now(),
     }
-    return write_record(vault_path, "source", fields, None)
+    return write_record(vault_path, "source", fields, notes)
 
 
 def write_record(

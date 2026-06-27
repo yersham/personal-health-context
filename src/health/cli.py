@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 
-from .records import add_diagnosis, add_event, add_medication
+from .records import add_diagnosis, add_event, add_medication, create_source_record
 from .validation import validate_vault
 from .vault import init_vault
 
@@ -21,6 +21,19 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser = subparsers.add_parser("validate", help="Validate a local health vault.")
     validate_parser.add_argument("vault_path", help="Path to the health vault directory.")
     validate_parser.set_defaults(handler=handle_validate)
+
+    source_parser = subparsers.add_parser("add-source", help="Add a source record.")
+    source_parser.add_argument("vault_path", help="Path to the health vault directory.")
+    source_parser.add_argument("--id", required=True, dest="source_id", help="Stable source id.")
+    source_parser.add_argument("--title", required=True, help="Source title.")
+    source_parser.add_argument("--kind", required=True, dest="source_kind", help="Source kind.")
+    source_parser.add_argument("--date", required=True, help="Source date, YYYY-MM-DD.")
+    source_parser.add_argument("--evidence", required=True, dest="evidence_tier", help="Evidence tier M1-M5.")
+    source_parser.add_argument("--issuer", help="Issuer as recorded.")
+    source_parser.add_argument("--location", help="Location as recorded.")
+    source_parser.add_argument("--file-ref", help="Local file reference.")
+    source_parser.add_argument("--notes", help="Optional notes.")
+    source_parser.set_defaults(handler=handle_add_source)
 
     diagnosis_parser = subparsers.add_parser("add-diagnosis", help="Add a diagnosis record.")
     diagnosis_parser.add_argument("vault_path", help="Path to the health vault directory.")
@@ -81,6 +94,23 @@ def handle_validate(args: argparse.Namespace) -> int:
     for issue in result.issues:
         print(f"- {issue.path}: {issue.message}")
     return 1
+
+
+def handle_add_source(args: argparse.Namespace) -> int:
+    result = create_source_record(
+        args.vault_path,
+        source_id=args.source_id,
+        title=args.title,
+        source_kind=args.source_kind,
+        date=args.date,
+        evidence_tier=args.evidence_tier,
+        issuer=args.issuer,
+        location=args.location,
+        file_ref=args.file_ref,
+        notes=args.notes,
+    )
+    print(f"Added source record: {result.path}")
+    return 0
 
 
 def handle_add_diagnosis(args: argparse.Namespace) -> int:
