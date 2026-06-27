@@ -1,4 +1,5 @@
 # Local media/reference files that are not part of the MVP source.
+.DS_Store
 *.webm
 codex-course-parts/
 
