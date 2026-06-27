@@ -10,6 +10,9 @@ Current MVP scope implements:
 
 - `health init <vault_path>`
 - `health validate <vault_path>`
+- `health add-diagnosis <vault_path>`
+- `health add-medication <vault_path>`
+- `health add-event <vault_path>`
 - Local vault directory creation
 - `config.yml`
 - `health.sqlite`

@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from health.frontmatter import parse_frontmatter
+from health.records import create_source_record
+from health.validation import validate_vault
+from health.vault import init_vault
+
+
+class RecordCommandTests(unittest.TestCase):
+    def test_add_diagnosis_creates_valid_record(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-diagnosis",
+                str(vault_path),
+                "--condition",
+                "Hypertension",
+                "--status",
+                "active",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M1",
+                "--source",
+                "clinic-note-2026-01-10",
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("Added diagnosis record", completed.stdout)
+            record_path = vault_path / "records" / "diagnoses" / "diagnosis-2026-01-10-hypertension.md"
+            self.assertTrue(record_path.is_file())
+            fields = parse_frontmatter(record_path)
+            self.assertEqual(fields["type"], "diagnosis")
+            self.assertEqual(fields["condition_name"], "Hypertension")
+            self.assertTrue(validate_vault(vault_path).is_valid)
+
+    def test_add_m5_diagnosis_is_labeled_as_unconfirmed_hypothesis(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-diagnosis",
+                str(vault_path),
+                "--condition",
+                "Migraine",
+                "--status",
+                "uncertain",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M5",
+                "--source",
+                "clinic-note-2026-01-10",
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("unconfirmed diagnosis hypothesis", completed.stdout)
+            self.assertNotIn("added confirmed diagnosis", completed.stdout.lower())
+
+    def test_add_medication_creates_valid_history_record_without_advice(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-medication",
+                str(vault_path),
+                "--name",
+                "Example med",
+                "--status",
+                "active",
+                "--start-date",
+                "2026-01-10",
+                "--evidence",
+                "M2",
+                "--source",
+                "clinic-note-2026-01-10",
+                "--dose",
+                "10 mg",
+                "--frequency",
+                "once daily",
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("Added medication history record", completed.stdout)
+            output = completed.stdout.lower()
+            self.assertNotIn("should", output)
+            self.assertNotIn("stop", output)
+            self.assertNotIn("change", output)
+            record_path = vault_path / "records" / "medications" / "medication-2026-01-10-example-med.md"
+            self.assertTrue(record_path.is_file())
+            self.assertTrue(validate_vault(vault_path).is_valid)
+
+    def test_add_event_creates_valid_record_without_diagnosis_inference(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-event",
+                str(vault_path),
+                "--title",
+                "Chest discomfort after exercise",
+                "--kind",
+                "symptom",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M4",
+                "--source",
+                "clinic-note-2026-01-10",
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("Added event record", completed.stdout)
+            self.assertNotIn("diagnos", completed.stdout.lower())
+            record_path = (
+                vault_path
+                / "records"
+                / "events"
+                / "event-2026-01-10-chest-discomfort-after-exercise.md"
+            )
+            self.assertTrue(record_path.is_file())
+            self.assertTrue(validate_vault(vault_path).is_valid)
+
+    def _run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-m", "health", *args],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def _vault_with_source(self):
+        return VaultWithSource()
+
+
+class VaultWithSource:
+    def __enter__(self) -> Path:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.vault_path = Path(self.temporary_directory.name) / "health-vault"
+        init_vault(self.vault_path)
+        create_source_record(
+            self.vault_path,
+            source_id="clinic-note-2026-01-10",
+            title="Clinic note",
+            source_kind="clinic_document",
+            date="2026-01-10",
+            evidence_tier="M1",
+        )
+        return self.vault_path
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.temporary_directory.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()
