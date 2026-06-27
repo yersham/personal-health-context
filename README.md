@@ -4,6 +4,12 @@ Local-first personal health context MVP.
 
 This project is a personal medical memory, not an AI doctor, diagnosis engine, treatment recommendation system, or emergency tool.
 
+## Safety Boundary
+
+Personal Health Context organizes source-backed health records for clinician conversations. It does not diagnose, recommend treatment changes, rank treatments, or present patient or AI hypotheses as confirmed facts.
+
+Every doctor-facing report item includes source, date, and evidence tier. M5 records are labeled as unconfirmed and converted into questions for a doctor.
+
 ## Current Scope
 
 Current MVP scope implements:
@@ -19,8 +25,20 @@ Current MVP scope implements:
 - Local vault directory creation
 - `config.yml`
 - `health.sqlite`
-- Initial SQLite schema
-- Validation smoke tests
+- SQLite schema and Markdown-derived index
+- Validation and end-to-end acceptance tests
+
+## Data Model
+
+The vault stores human-readable Markdown records under `records/` and a structured SQLite index in `health.sqlite`.
+
+Evidence tiers:
+
+- `M1`: confirmed by doctor/clinic with document
+- `M2`: official medical document/lab
+- `M3`: doctor message or informal recommendation
+- `M4`: home measurement/self-observation
+- `M5`: patient or AI hypothesis
 
 ## Run Locally
 
@@ -49,3 +67,14 @@ health init ./health-vault
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests
 ```
+
+## Not Built
+
+- Mobile app
+- Web app
+- Cloud sync
+- Authentication
+- Audio transcription
+- PDF OCR
+- Graphify integration
+- Medical advice engine
