@@ -153,6 +153,85 @@ class RecordCommandTests(unittest.TestCase):
             self.assertNotIn("Traceback", completed.stderr)
             self.assertFalse((vault_path / "records" / "medications" / "medication-2026-01-10-example-med.md").exists())
 
+    def test_add_diagnosis_rejects_missing_source_without_writing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            completed = self._run_cli(
+                "add-diagnosis",
+                str(vault_path),
+                "--condition",
+                "Hypertension",
+                "--status",
+                "active",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M1",
+                "--source",
+                "missing-source",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("source_id does not resolve: missing-source", completed.stdout)
+            self.assertFalse((vault_path / "records" / "diagnoses" / "diagnosis-2026-01-10-hypertension.md").exists())
+
+    def test_add_medication_rejects_missing_source_without_writing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            completed = self._run_cli(
+                "add-medication",
+                str(vault_path),
+                "--name",
+                "Example med",
+                "--status",
+                "active",
+                "--start-date",
+                "2026-01-10",
+                "--evidence",
+                "M2",
+                "--source",
+                "missing-source",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("source_id does not resolve: missing-source", completed.stdout)
+            self.assertFalse((vault_path / "records" / "medications" / "medication-2026-01-10-example-med.md").exists())
+
+    def test_add_event_rejects_missing_source_without_writing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            completed = self._run_cli(
+                "add-event",
+                str(vault_path),
+                "--title",
+                "Chest discomfort after exercise",
+                "--kind",
+                "symptom",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M4",
+                "--source",
+                "missing-source",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("source_id does not resolve: missing-source", completed.stdout)
+            self.assertFalse(
+                (
+                    vault_path
+                    / "records"
+                    / "events"
+                    / "event-2026-01-10-chest-discomfort-after-exercise.md"
+                ).exists()
+            )
+
     def test_add_diagnosis_creates_valid_record(self) -> None:
         with self._vault_with_source() as vault_path:
             completed = self._run_cli(

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from .frontmatter import FrontmatterError, parse_frontmatter
 from .validation import DATE_PATTERN, EVIDENCE_TIERS
 
 
@@ -39,6 +40,7 @@ def add_diagnosis(
     notes: str | None = None,
 ) -> RecordWriteResult:
     _validate_common_inputs("diagnosis", date, evidence_tier, source_id)
+    _validate_source_exists(vault_path, source_id)
     title = condition
     record_id = _build_record_id("diagnosis", condition, date)
     fields = _base_fields(record_id, "diagnosis", title, date, evidence_tier, source_id)
@@ -71,6 +73,7 @@ def add_medication(
     _validate_common_inputs("medication", start_date, evidence_tier, source_id)
     if end_date is not None:
         _validate_date("end_date", end_date)
+    _validate_source_exists(vault_path, source_id)
     record_id = _build_record_id("medication", name, start_date)
     fields = _base_fields(record_id, "medication", name, start_date, evidence_tier, source_id)
     fields.update(
@@ -105,6 +108,7 @@ def add_event(
     _validate_common_inputs("event", date, evidence_tier, source_id)
     if end_date is not None:
         _validate_date("end_date", end_date)
+    _validate_source_exists(vault_path, source_id)
     record_id = _build_record_id("event", title, date)
     fields = _base_fields(record_id, "event", title, date, evidence_tier, source_id)
     fields.update(
@@ -189,6 +193,18 @@ def _validate_evidence_tier(evidence_tier: str) -> None:
     if evidence_tier not in EVIDENCE_TIERS:
         allowed = ", ".join(sorted(EVIDENCE_TIERS))
         raise RecordInputError(f"evidence_tier must be one of {allowed}: {evidence_tier}")
+
+
+def _validate_source_exists(vault_path: str | Path, source_id: str) -> None:
+    source_path = Path(vault_path).expanduser().resolve() / "records" / "sources" / f"{source_id}.md"
+    if not source_path.exists():
+        raise RecordInputError(f"source_id does not resolve: {source_id}")
+    try:
+        frontmatter = parse_frontmatter(source_path)
+    except FrontmatterError as error:
+        raise RecordInputError(f"source record is invalid: {source_id}: {error}") from error
+    if frontmatter.get("type") != "source" or frontmatter.get("id") != source_id:
+        raise RecordInputError(f"source record does not match source_id: {source_id}")
 
 
 def _base_fields(
