@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 
+from .index import rebuild_sqlite_index
 from .reporting import ReportValidationError, generate_report, generate_visit_prep
 from .records import add_diagnosis, add_event, add_medication, create_source_record
 from .validation import validate_vault
@@ -100,7 +101,8 @@ def handle_init(args: argparse.Namespace) -> int:
 def handle_validate(args: argparse.Namespace) -> int:
     result = validate_vault(args.vault_path)
     if result.is_valid:
-        print(f"Health vault valid: {result.vault_path} ({result.record_count} records)")
+        rebuild_sqlite_index(result.vault_path)
+        print(f"Health vault valid: {result.vault_path} ({result.record_count} records, SQLite index updated)")
         return 0
 
     print(f"Health vault invalid: {result.vault_path} ({len(result.issues)} issues)")

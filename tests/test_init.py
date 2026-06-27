@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import closing
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -22,7 +23,7 @@ class InitVaultTests(unittest.TestCase):
             for directory in VAULT_DIRECTORIES:
                 self.assertTrue((vault_path / directory).is_dir(), directory)
 
-            with sqlite3.connect(vault_path / "health.sqlite") as connection:
+            with closing(sqlite3.connect(vault_path / "health.sqlite")) as connection:
                 rows = connection.execute(
                     "SELECT name FROM sqlite_master WHERE type = 'table'"
                 ).fetchall()
