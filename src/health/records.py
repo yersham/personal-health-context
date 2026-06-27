@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 from typing import Any
 
+from .validation import DATE_PATTERN, EVIDENCE_TIERS
+
 
 RECORD_DIRECTORIES = {
     "diagnosis": "diagnoses",
@@ -21,6 +23,10 @@ class RecordWriteResult:
     path: Path
 
 
+class RecordInputError(ValueError):
+    pass
+
+
 def add_diagnosis(
     vault_path: str | Path,
     *,
@@ -32,6 +38,7 @@ def add_diagnosis(
     diagnosed_by: str | None = None,
     notes: str | None = None,
 ) -> RecordWriteResult:
+    _validate_common_inputs("diagnosis", date, evidence_tier, source_id)
     title = condition
     record_id = _build_record_id("diagnosis", condition, date)
     fields = _base_fields(record_id, "diagnosis", title, date, evidence_tier, source_id)
@@ -61,6 +68,9 @@ def add_medication(
     prescriber: str | None = None,
     notes: str | None = None,
 ) -> RecordWriteResult:
+    _validate_common_inputs("medication", start_date, evidence_tier, source_id)
+    if end_date is not None:
+        _validate_date("end_date", end_date)
     record_id = _build_record_id("medication", name, start_date)
     fields = _base_fields(record_id, "medication", name, start_date, evidence_tier, source_id)
     fields.update(
@@ -92,6 +102,9 @@ def add_event(
     end_date: str | None = None,
     notes: str | None = None,
 ) -> RecordWriteResult:
+    _validate_common_inputs("event", date, evidence_tier, source_id)
+    if end_date is not None:
+        _validate_date("end_date", end_date)
     record_id = _build_record_id("event", title, date)
     fields = _base_fields(record_id, "event", title, date, evidence_tier, source_id)
     fields.update(
@@ -119,6 +132,8 @@ def create_source_record(
     file_ref: str | None = None,
     notes: str | None = None,
 ) -> RecordWriteResult:
+    _validate_date("date", date)
+    _validate_evidence_tier(evidence_tier)
     fields = {
         "id": source_id,
         "type": "source",
@@ -151,6 +166,29 @@ def write_record(
 
     record_path.write_text(_render_markdown(fields, body), encoding="utf-8")
     return RecordWriteResult(record_id=record_id, path=record_path)
+
+
+def _validate_common_inputs(
+    record_type: str,
+    date: str,
+    evidence_tier: str,
+    source_id: str,
+) -> None:
+    _validate_date("date", date)
+    _validate_evidence_tier(evidence_tier)
+    if not source_id:
+        raise RecordInputError(f"{record_type} records require source_id")
+
+
+def _validate_date(field_name: str, date: str) -> None:
+    if not DATE_PATTERN.match(date):
+        raise RecordInputError(f"{field_name} must be YYYY-MM-DD: {date}")
+
+
+def _validate_evidence_tier(evidence_tier: str) -> None:
+    if evidence_tier not in EVIDENCE_TIERS:
+        allowed = ", ".join(sorted(EVIDENCE_TIERS))
+        raise RecordInputError(f"evidence_tier must be one of {allowed}: {evidence_tier}")
 
 
 def _base_fields(

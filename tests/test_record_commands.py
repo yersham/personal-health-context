@@ -82,6 +82,77 @@ class RecordCommandTests(unittest.TestCase):
             self.assertEqual(validate_completed.returncode, 0, validate_completed.stdout)
             self.assertIn("Health vault valid", validate_completed.stdout)
 
+    def test_add_source_rejects_invalid_evidence_without_writing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            vault_path = Path(temporary_directory) / "health-vault"
+            init_vault(vault_path)
+
+            completed = self._run_cli(
+                "add-source",
+                str(vault_path),
+                "--id",
+                "bad-source",
+                "--title",
+                "Bad source",
+                "--kind",
+                "home_note",
+                "--date",
+                "2026-01-10",
+                "--evidence",
+                "M9",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("Could not add source record", completed.stdout)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertFalse((vault_path / "records" / "sources" / "bad-source.md").exists())
+
+    def test_add_event_rejects_invalid_date_without_writing_file(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-event",
+                str(vault_path),
+                "--title",
+                "Bad event",
+                "--kind",
+                "symptom",
+                "--date",
+                "2026/01/10",
+                "--evidence",
+                "M4",
+                "--source",
+                "clinic-note-2026-01-10",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("date must be YYYY-MM-DD", completed.stdout)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertFalse((vault_path / "records" / "events" / "event-2026/01/10-bad-event.md").exists())
+
+    def test_add_medication_rejects_invalid_end_date_without_writing_file(self) -> None:
+        with self._vault_with_source() as vault_path:
+            completed = self._run_cli(
+                "add-medication",
+                str(vault_path),
+                "--name",
+                "Example med",
+                "--status",
+                "stopped",
+                "--start-date",
+                "2026-01-10",
+                "--end-date",
+                "January 11",
+                "--evidence",
+                "M2",
+                "--source",
+                "clinic-note-2026-01-10",
+            )
+
+            self.assertEqual(completed.returncode, 1)
+            self.assertIn("end_date must be YYYY-MM-DD", completed.stdout)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertFalse((vault_path / "records" / "medications" / "medication-2026-01-10-example-med.md").exists())
+
     def test_add_diagnosis_creates_valid_record(self) -> None:
         with self._vault_with_source() as vault_path:
             completed = self._run_cli(

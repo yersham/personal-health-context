@@ -4,7 +4,7 @@ import argparse
 
 from .index import rebuild_sqlite_index
 from .reporting import ReportValidationError, generate_report, generate_visit_prep
-from .records import add_diagnosis, add_event, add_medication, create_source_record
+from .records import RecordInputError, add_diagnosis, add_event, add_medication, create_source_record
 from .validation import validate_vault
 from .vault import init_vault
 
@@ -112,73 +112,88 @@ def handle_validate(args: argparse.Namespace) -> int:
 
 
 def handle_add_source(args: argparse.Namespace) -> int:
-    result = create_source_record(
-        args.vault_path,
-        source_id=args.source_id,
-        title=args.title,
-        source_kind=args.source_kind,
-        date=args.date,
-        evidence_tier=args.evidence_tier,
-        issuer=args.issuer,
-        location=args.location,
-        file_ref=args.file_ref,
-        notes=args.notes,
+    return _handle_record_write(
+        "source",
+        lambda: create_source_record(
+            args.vault_path,
+            source_id=args.source_id,
+            title=args.title,
+            source_kind=args.source_kind,
+            date=args.date,
+            evidence_tier=args.evidence_tier,
+            issuer=args.issuer,
+            location=args.location,
+            file_ref=args.file_ref,
+            notes=args.notes,
+        ),
     )
-    print(f"Added source record: {result.path}")
-    return 0
 
 
 def handle_add_diagnosis(args: argparse.Namespace) -> int:
-    result = add_diagnosis(
-        args.vault_path,
-        condition=args.condition,
-        status=args.status,
-        date=args.date,
-        evidence_tier=args.evidence_tier,
-        source_id=args.source_id,
-        diagnosed_by=args.diagnosed_by,
-        notes=args.notes,
+    return _handle_record_write(
+        "diagnosis",
+        lambda: add_diagnosis(
+            args.vault_path,
+            condition=args.condition,
+            status=args.status,
+            date=args.date,
+            evidence_tier=args.evidence_tier,
+            source_id=args.source_id,
+            diagnosed_by=args.diagnosed_by,
+            notes=args.notes,
+        ),
+        m5_hypothesis=args.evidence_tier == "M5",
     )
-    if args.evidence_tier == "M5":
-        print(f"Added unconfirmed diagnosis hypothesis: {result.path}")
-    else:
-        print(f"Added diagnosis record: {result.path}")
-    return 0
 
 
 def handle_add_medication(args: argparse.Namespace) -> int:
-    result = add_medication(
-        args.vault_path,
-        name=args.name,
-        status=args.status,
-        start_date=args.start_date,
-        evidence_tier=args.evidence_tier,
-        source_id=args.source_id,
-        dose=args.dose,
-        route=args.route,
-        frequency=args.frequency,
-        end_date=args.end_date,
-        prescriber=args.prescriber,
-        notes=args.notes,
+    return _handle_record_write(
+        "medication history",
+        lambda: add_medication(
+            args.vault_path,
+            name=args.name,
+            status=args.status,
+            start_date=args.start_date,
+            evidence_tier=args.evidence_tier,
+            source_id=args.source_id,
+            dose=args.dose,
+            route=args.route,
+            frequency=args.frequency,
+            end_date=args.end_date,
+            prescriber=args.prescriber,
+            notes=args.notes,
+        ),
     )
-    print(f"Added medication history record: {result.path}")
-    return 0
 
 
 def handle_add_event(args: argparse.Namespace) -> int:
-    result = add_event(
-        args.vault_path,
-        title=args.title,
-        event_kind=args.event_kind,
-        date=args.date,
-        evidence_tier=args.evidence_tier,
-        source_id=args.source_id,
-        severity=args.severity,
-        body_system=args.body_system,
-        end_date=args.end_date,
-        notes=args.notes,
+    return _handle_record_write(
+        "event",
+        lambda: add_event(
+            args.vault_path,
+            title=args.title,
+            event_kind=args.event_kind,
+            date=args.date,
+            evidence_tier=args.evidence_tier,
+            source_id=args.source_id,
+            severity=args.severity,
+            body_system=args.body_system,
+            end_date=args.end_date,
+            notes=args.notes,
+        ),
     )
-    print(f"Added event record: {result.path}")
+
+
+def _handle_record_write(label: str, write_operation, m5_hypothesis: bool = False) -> int:
+    try:
+        result = write_operation()
+    except (FileExistsError, RecordInputError) as error:
+        print(f"Could not add {label} record: {error}")
+        return 1
+    if m5_hypothesis:
+        print(f"Added unconfirmed diagnosis hypothesis: {result.path}")
+    else:
+        print(f"Added {label} record: {result.path}")
     return 0
 
 
