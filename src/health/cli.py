@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 
-from .reporting import ReportValidationError, generate_visit_prep
+from .reporting import ReportValidationError, generate_report, generate_visit_prep
 from .records import add_diagnosis, add_event, add_medication, create_source_record
 from .validation import validate_vault
 from .vault import init_vault
@@ -79,6 +79,13 @@ def build_parser() -> argparse.ArgumentParser:
     visit_prep_parser.add_argument("vault_path", help="Path to the health vault directory.")
     visit_prep_parser.add_argument("--output", help="Output Markdown path. Relative paths are inside the vault.")
     visit_prep_parser.set_defaults(handler=handle_visit_prep)
+
+    report_parser = subparsers.add_parser("report", help="Generate a doctor-facing health report.")
+    report_parser.add_argument("vault_path", help="Path to the health vault directory.")
+    report_parser.add_argument("--from", dest="from_date", help="Include records on or after this date, YYYY-MM-DD.")
+    report_parser.add_argument("--to", dest="to_date", help="Include records on or before this date, YYYY-MM-DD.")
+    report_parser.add_argument("--output", help="Output Markdown path. Relative paths are inside the vault.")
+    report_parser.set_defaults(handler=handle_report)
 
     return parser
 
@@ -180,6 +187,16 @@ def handle_visit_prep(args: argparse.Namespace) -> int:
         print(f"Visit prep blocked: {error}")
         return 1
     print(f"Generated visit preparation report: {result.path}")
+    return 0
+
+
+def handle_report(args: argparse.Namespace) -> int:
+    try:
+        result = generate_report(args.vault_path, args.output, args.from_date, args.to_date)
+    except ReportValidationError as error:
+        print(f"Report blocked: {error}")
+        return 1
+    print(f"Generated health report: {result.path}")
     return 0
 
 
