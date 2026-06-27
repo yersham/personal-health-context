@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 
+from .reporting import ReportValidationError, generate_visit_prep
 from .records import add_diagnosis, add_event, add_medication, create_source_record
 from .validation import validate_vault
 from .vault import init_vault
@@ -73,6 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     event_parser.add_argument("--end-date", help="End date, YYYY-MM-DD.")
     event_parser.add_argument("--notes", help="Optional notes.")
     event_parser.set_defaults(handler=handle_add_event)
+
+    visit_prep_parser = subparsers.add_parser("visit-prep", help="Generate a doctor visit preparation report.")
+    visit_prep_parser.add_argument("vault_path", help="Path to the health vault directory.")
+    visit_prep_parser.add_argument("--output", help="Output Markdown path. Relative paths are inside the vault.")
+    visit_prep_parser.set_defaults(handler=handle_visit_prep)
 
     return parser
 
@@ -164,6 +170,16 @@ def handle_add_event(args: argparse.Namespace) -> int:
         notes=args.notes,
     )
     print(f"Added event record: {result.path}")
+    return 0
+
+
+def handle_visit_prep(args: argparse.Namespace) -> int:
+    try:
+        result = generate_visit_prep(args.vault_path, args.output)
+    except ReportValidationError as error:
+        print(f"Visit prep blocked: {error}")
+        return 1
+    print(f"Generated visit preparation report: {result.path}")
     return 0
 
 
