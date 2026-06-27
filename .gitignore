@@ -1,0 +1,18 @@
+# Local media/reference files that are not part of the MVP source.
+*.webm
+codex-course-parts/
+
+# Python/cache artifacts for future implementation.
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Local vaults and generated reports/databases.
+health-vault/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Nested worktree container if a local layout is used.
+worktrees/
